@@ -1,0 +1,1061 @@
+@import "tailwindcss";
+
+/* ============================================================
+   MATTINGLY TRIGGERS, DESIGN TOKENS
+   Brand colours are exact. Do not invent new ones.
+   ============================================================ */
+@theme {
+  --color-olive: #5c6132;
+  --color-orange: #d96c28;
+  --color-gold: #be9c40;
+  --color-dark: #101820;
+
+  --color-moss: #7c8452;
+  --color-bronze: #8e7126;
+  --color-line: #dcdad0;
+  --color-tint: #f7f6f1;
+  --color-warm: #fbf3ec;
+  --color-warmtext: #5a4a3e;
+  --color-brick: #9b3b26;
+
+  /* two support tones, derived from warm, never used as fills */
+  --color-warmline: #efe1d4;
+  --color-paper: #fdfdfb;
+
+  --color-muted: #7c776b;
+  --color-faint: #a6a197;
+  --color-hair: #f0eee8;
+
+  --font-sans: var(--font-montserrat), "Montserrat", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+
+  /* six sizes only */
+  --text-xxs: 0.6875rem; /* 11 */
+  --text-xs: 0.8125rem; /* 13 */
+  --text-sm: 0.9375rem; /* 15 */
+  --text-md: 1.25rem; /* 20 */
+  --text-lg: 1.75rem; /* 28 */
+  --text-xl: 2.5rem; /* 40 */
+
+  --radius-ctl: 6px;
+  --radius-panel: 8px;
+
+  --ease-brand: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ----------------------------------------------------------------
+     THE WEBSITE PALETTE.
+
+     Taken off mattingly.com.au rather than invented here, so Triggers
+     and the firm's own site read as the same practice. The site stacks
+     full width panels in these four tones, each one with a large
+     rounded top, and it never uses black as a field. Neither does this.
+     ---------------------------------------------------------------- */
+  --color-stone: #e7e6e2;
+  --color-sage: #ced6c9;
+  --color-sand: #f0e4cd;
+  --color-taupe: #c6b7ad;
+
+  /* Body text on light. Dark enough to read at 13px, which the old
+     muted grey was not. Grey is for a label, never for a sentence. */
+  --color-body: #2b3038;
+
+  --radius-slab: 34px;
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-tint);
+  color: var(--color-dark);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Montserrat is a display face. Never below 13px. */
+.t-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.t-11 {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.t-13 {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.t-15 {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.t-20 {
+  font-size: 20px;
+  letter-spacing: -0.012em;
+}
+.t-28 {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.t-40 {
+  font-size: 40px;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   SURFACES. Hairlines, not shadows.
+   ============================================================ */
+.panel {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+.hair {
+  border-color: var(--color-hair);
+}
+.overlay-shadow {
+  box-shadow: 0 8px 24px rgba(16, 24, 32, 0.1);
+}
+
+/* ============================================================
+   FOCUS
+   ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--color-olive);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ============================================================
+   SCROLLBARS
+   ============================================================ */
+.scroll::-webkit-scrollbar {
+  width: 9px;
+}
+.scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 5px;
+}
+.scroll::-webkit-scrollbar-thumb:hover {
+  background: #c9c5b8;
+}
+
+/* ============================================================
+   MOTION. Nothing above 300ms.
+   ============================================================ */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulseSoft {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@keyframes ringSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes skelPulse {
+  0%,
+  100% {
+    background-color: rgba(16, 24, 32, 0.04);
+  }
+  50% {
+    background-color: rgba(16, 24, 32, 0.08);
+  }
+}
+
+.a-fade {
+  animation: fadeIn 0.24s var(--ease-brand) both;
+}
+.a-rise {
+  animation: riseIn 0.24s var(--ease-brand) both;
+}
+.a-pop {
+  animation: popIn 0.24s var(--ease-brand) both;
+}
+.a-pulse {
+  animation: pulseSoft 1.6s ease-in-out infinite;
+}
+.a-spin {
+  animation: ringSpin 1.1s linear infinite;
+}
+.skeleton {
+  animation: skelPulse 1.2s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+/* the scanning sweep on an active source card */
+.sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 33%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(217, 108, 40, 0.13),
+    transparent
+  );
+  animation: sweep 1.5s var(--ease-brand) infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   LOGIN AURA. The only decorative gradient in the product,
+   and it lives on a screen with no data on it.
+   ============================================================ */
+.aura {
+  background:
+    radial-gradient(
+      1100px 620px at 18% 8%,
+      rgba(92, 97, 50, 0.16),
+      transparent 62%
+    ),
+    radial-gradient(
+      900px 560px at 88% 92%,
+      rgba(190, 156, 64, 0.14),
+      transparent 60%
+    ),
+    radial-gradient(
+      700px 420px at 72% 12%,
+      rgba(217, 108, 40, 0.09),
+      transparent 62%
+    ),
+    #0b1016;
+}
+.grid-faint {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* ============================================================
+   THE CONSOLE. Ambient motion for the sign in screen only.
+
+   The 300ms rule in this file governs response: a thing a person
+   caused has to finish inside 300ms or it feels slow. These
+   loops are the opposite kind of motion. Nobody triggered them
+   and nobody is waiting on them, so they run long and slow, and
+   at these durations the eye reads them as atmosphere rather
+   than animation. Anything faster here would look like a
+   screensaver, which is the failure mode this screen has to
+   avoid: it is a door into a serious tool, not a demo reel.
+
+   Every rule below is inside prefers-reduced-motion already,
+   because the reduce block above catches all animation.
+   ============================================================ */
+
+/* The aura, breathing. One extra layer over .aura that drifts and
+   changes opacity, so the background is never quite the same
+   shape twice. 24 seconds means a person signing in never sees
+   it repeat. */
+@keyframes auraDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(2.5%, -2%, 0) scale(1.08);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+}
+.aura-live::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      620px 620px at 22% 28%,
+      rgba(92, 97, 50, 0.28),
+      transparent 60%
+    ),
+    radial-gradient(
+      520px 520px at 76% 66%,
+      rgba(190, 156, 64, 0.2),
+      transparent 62%
+    );
+  filter: blur(18px);
+  animation: auraDrift 24s ease-in-out infinite;
+}
+
+/* The beam. A hairline of light that travels down the source
+   stack, passing each name in turn. This is the whole idea of
+   the screen: the tool is already reading, you are late. */
+@keyframes beamFall {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--beam-travel, 240px));
+    opacity: 0;
+  }
+}
+.beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(190, 156, 64, 0.85) 22%,
+    rgba(217, 108, 40, 0.55) 55%,
+    transparent
+  );
+  box-shadow: 0 0 12px rgba(190, 156, 64, 0.35);
+  animation: beamFall 4.2s linear infinite;
+}
+
+/* A source row lighting as the beam reaches it. Each row carries
+   its own delay so the stack lights in order rather than at
+   once, which is what makes it read as a pass rather than a
+   flicker. */
+@keyframes rowLit {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  6%,
+  16% {
+    opacity: 1;
+  }
+}
+.row-lit {
+  animation: rowLit 4.2s linear infinite;
+}
+
+/* Corner brackets on the sign in card. Console framing, drawn in
+   pure CSS so there is no asset to load and no dash of any kind
+   in the markup. */
+.bracketed {
+  position: relative;
+}
+.bracketed::before,
+.bracketed::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  border-color: rgba(190, 156, 64, 0.55);
+  border-style: solid;
+}
+.bracketed::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+.bracketed::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+/* The live dot. Slower and fainter than .a-pulse, because six of
+   these pulsing at dashboard speed would be a distraction. */
+@keyframes dotBreathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+.dot-live {
+  animation: dotBreathe 2.4s ease-in-out infinite;
+}
+
+/* ============================================================
+   THE WORKSPACE
+   Everything behind the login is white. The dark console is the
+   door; the rooms are paper, because a person is going to read
+   four hundred lines of company detail in here and a dark panel
+   makes that a chore rather than a morning.
+
+   These are the motions the workspace is allowed to use. There
+   are six of them and there will not be a seventh, because a
+   screen with seven kinds of movement on it reads as unfinished
+   rather than alive.
+   ============================================================ */
+
+/* 1. The live dot, on light. Softer ring than the dark version,
+      since a glow that reads as light on #101820 reads as dirt
+      on white. */
+@keyframes dotPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(124, 132, 82, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 5px rgba(124, 132, 82, 0);
+  }
+}
+.dot-pulse {
+  animation: dotPulse 2.2s var(--ease-brand) infinite;
+}
+
+/* 2. The scan bar. An indeterminate sweep for the stretch where a
+      source has been asked and has not answered, because a
+      percentage we cannot measure is a lie told in a progress bar. */
+@keyframes barSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(340%);
+  }
+}
+.bar-track {
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-hair);
+}
+.bar-track::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-olive),
+    transparent
+  );
+  animation: barSweep 1.15s var(--ease-brand) infinite;
+}
+/* The same track, holding a real number once we have one. */
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-olive);
+  transition: width 0.28s var(--ease-brand);
+}
+
+/* 3. The radar. One ring, expanding, sitting behind the scan
+      button while a run is in flight. */
+@keyframes ringOut {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+.radar::before,
+.radar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid var(--color-olive);
+  animation: ringOut 2.2s var(--ease-brand) infinite;
+  pointer-events: none;
+}
+.radar::after {
+  animation-delay: 1.1s;
+}
+
+/* 4. The row. Lifts on hover by one pixel and one hairline, and
+      nothing else. Cards that scale on hover make a list of
+      thirty companies feel like a carousel. */
+.lift {
+  transition:
+    transform 0.16s var(--ease-brand),
+    border-color 0.16s var(--ease-brand),
+    background 0.16s var(--ease-brand);
+}
+.lift:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-muted);
+  background: var(--color-paper);
+}
+
+/* 5. The stagger. Rows arrive in sequence when a result set
+      lands. The delay is set inline per row so the count lives
+      next to the list it measures. */
+.a-in {
+  opacity: 0;
+  animation: riseIn 0.34s var(--ease-brand) forwards;
+}
+
+/* 6. The flicker. Reserved for the one number on a page that
+      just changed, and used nowhere else. */
+@keyframes flick {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.45;
+  }
+}
+.flick {
+  animation: flick 0.42s steps(1, end) 1;
+}
+
+/* ============================================================
+   THE NIGHT CONSOLE. The entrance, and the only screen in the
+   product that is dark.
+
+   The brief was a tool that looks strong and futuristic rather
+   than a web page with a form on it. Three moving parts carry
+   that, and there is no fourth.
+
+   One, register traffic drifting upward behind the glass, so the
+   first impression is of a machine mid read.
+
+   Two, a gold hairline falling through it on a slow loop. This is
+   the scan, stated in motion instead of in a sentence.
+
+   Three, the glass itself, which sits still while both of those
+   move behind it, because the thing you have to act on must be
+   the one thing not moving.
+
+   Everything is locked to the viewport. Nothing on this screen
+   scrolls, ever.
+   ============================================================ */
+
+/**
+ * The field.
+ *
+ * Four light sources, not three, and the base is lifted.
+ *
+ * The first version put the big olive glow at 16 percent from the left and
+ * nothing of weight on the right, which is fine on a narrow screen and badly
+ * lopsided on a wide one: the left of the page glowed and the right fell into
+ * flat black, so the last three columns of the table looked like a different
+ * screen. There is now a matching source on the right, the olive one is wider
+ * and sits further in, and the floor underneath is #0d1211 rather than #070a09.
+ * Pure black is what makes an uneven wash obvious, because there is nothing
+ * under it for the eye to settle on.
+ */
+.console {
+  background:
+    radial-gradient(1100px 720px at 22% 12%, rgba(92, 97, 50, 0.46), transparent 66%),
+    radial-gradient(1000px 680px at 82% 26%, rgba(92, 97, 50, 0.3), transparent 66%),
+    radial-gradient(820px 560px at 92% 86%, rgba(190, 156, 64, 0.2), transparent 64%),
+    radial-gradient(700px 440px at 58% 4%, rgba(217, 108, 40, 0.12), transparent 62%),
+    #0d1211;
+}
+.console::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 54px 54px;
+}
+
+/* The traffic. Two copies of the list stacked, translated by
+   exactly half, so the loop has no seam. */
+@keyframes trafficUp {
+  to {
+    transform: translateY(-50%);
+  }
+}
+.traffic {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 18%,
+    #000 82%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 18%,
+    #000 82%,
+    transparent
+  );
+}
+.traffic-run {
+  animation: trafficUp 46s linear infinite;
+}
+.traffic-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  line-height: 2.6;
+  white-space: pre;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.13);
+}
+
+/* The hairline, falling the full height of the screen. */
+@keyframes scanFall {
+  0% {
+    transform: translateY(-6vh);
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(106vh);
+    opacity: 0;
+  }
+}
+.scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(190, 156, 64, 0.9) 30%,
+    rgba(217, 108, 40, 0.55) 62%,
+    transparent
+  );
+  box-shadow: 0 0 22px rgba(190, 156, 64, 0.4);
+  animation: scanFall 7s linear infinite;
+}
+
+/* The glass. */
+.glass {
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.field {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 15px 22px;
+  color: #fff;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  outline: none;
+  transition: border-color 0.18s var(--ease-brand);
+}
+.field::placeholder {
+  color: rgba(255, 255, 255, 0.38);
+}
+.field:focus {
+  border-color: var(--color-gold);
+}
+
+.enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  /* Fixed, so pressing it never changes the shape of the row. */
+  min-width: 142px;
+  border-radius: 999px;
+  padding: 15px 26px;
+  background: var(--color-gold);
+  color: #101820;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: background 0.18s var(--ease-brand);
+}
+.enter:hover {
+  background: #d4b154;
+}
+.enter:disabled {
+  cursor: default;
+  background: #a9893a;
+}
+.ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid rgba(16, 24, 32, 0.28);
+  border-top-color: #101820;
+  animation: ringSpin 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .traffic-run,
+  .scanline {
+    animation: none;
+  }
+  .scanline {
+    opacity: 0;
+  }
+}
+
+/* ============================================================
+   THE SCAN
+
+   The brief: pressing scan should look like the machine going
+   out to six places and coming back, and it should be slow
+   enough to read. A progress bar that finishes in four seconds
+   tells a person nothing except that something happened.
+
+   So the pacing is deliberate and the lines are real. Every
+   query named on screen is the query in sources.ts, every count
+   is the count the run returned, and every company named is one
+   the scan actually found. Nothing on this screen is a prop.
+   ============================================================ */
+
+/* The dish. Six registers around a circle, one sweep arm. */
+@keyframes dishSweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.dish-arm {
+  transform-origin: 50% 50%;
+  animation: dishSweep 4.6s linear infinite;
+}
+@keyframes nodeHit {
+  0% {
+    r: 4;
+    opacity: 1;
+  }
+  100% {
+    r: 17;
+    opacity: 0;
+  }
+}
+.node-hit {
+  animation: nodeHit 1.1s var(--ease-brand) infinite;
+}
+
+/* The log. Monospace, because a register read should look like
+   one, and lines arrive rather than appear. */
+.log {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.95;
+  letter-spacing: 0.01em;
+}
+@keyframes logIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.log-line {
+  animation: logIn 0.26s var(--ease-brand) both;
+  white-space: pre-wrap;
+}
+
+/* The counter. Big, gold, tabular, and it is allowed to flicker
+   when it changes because that is the one number people watch. */
+.counter {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ============================================================
+   THE TABLE ON DARK
+
+   Same table, console surface. The report sits under the scan
+   that produced it, so it cannot change colour scheme halfway
+   down a page.
+   ============================================================ */
+/*
+ * Written as table.tbl.tbl-dark rather than .tbl-dark.
+ *
+ * The light rules further down this file have the same specificity and are
+ * declared later, so they were winning. The visible result was a row turning
+ * solid white on hover with white text on it, which read as the table breaking.
+ * Raising the specificity here is the fix, and it has to stay raised if these
+ * two blocks ever move relative to each other again.
+ */
+/*
+ * The table is its own surface, opaque, and that is the point.
+ *
+ * It used to be a translucent black over the page, so it inherited the glow
+ * behind it: bright on the left where the light is, black on the right where
+ * it is not. A table has to read evenly across its whole width or the far
+ * columns look switched off. One flat tone fixes it regardless of what the
+ * background is doing.
+ */
+table.tbl.tbl-dark {
+  background: #151b19;
+}
+table.tbl.tbl-dark thead th {
+  background: #1b2220;
+  color: rgba(255, 255, 255, 0.62);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+table.tbl.tbl-dark tbody td {
+  color: rgba(255, 255, 255, 0.74);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+table.tbl.tbl-dark tbody tr:hover {
+  background: rgba(190, 156, 64, 0.09);
+}
+
+/* ============================================================
+   THE WEBSITE LANGUAGE, BROUGHT ACROSS
+
+   mattingly.com.au does four things that make it read as a firm
+   rather than a template, and all four are reproduced here.
+
+   One, it stacks full width panels in warm tones, each with a
+   large rounded top, so a page reads as sections of a document
+   rather than a grid of cards.
+
+   Two, every section opens with a small uppercase kicker over a
+   large heading. The kicker is the only place small grey type is
+   allowed to appear.
+
+   Three, body copy is dark on light. There is no grey paragraph
+   anywhere on that site and there is none here now.
+
+   Four, content arrives as you reach it rather than all at once.
+   ============================================================ */
+
+.slab {
+  border-radius: var(--radius-slab) var(--radius-slab) 0 0;
+}
+
+.kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+}
+
+/* The site's display heading. Set tight, heavy, and allowed to be
+   large, because a heading that is only one step above body text
+   is not a heading. */
+.display {
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.02;
+  color: var(--color-dark);
+}
+.t-56 {
+  font-size: 56px;
+}
+.t-72 {
+  font-size: 72px;
+}
+
+/* Reveal on scroll. The site fades and lifts each block as it
+   enters. One class, driven by an observer, so a section that is
+   never reached is never animated. */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.46s var(--ease-brand),
+    transform 0.46s var(--ease-brand);
+}
+.reveal.seen {
+  opacity: 1;
+  transform: none;
+}
+
+/* The outline pill. The site's only secondary control. */
+.pill {
+  border-radius: 999px;
+  border: 1px solid rgba(16, 24, 32, 0.35);
+  padding: 7px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-dark);
+  background: transparent;
+  transition:
+    background 0.18s var(--ease-brand),
+    border-color 0.18s var(--ease-brand);
+}
+.pill:hover {
+  background: rgba(16, 24, 32, 0.06);
+  border-color: var(--color-dark);
+}
+
+/* ============================================================
+   THE TABLE
+
+   One table carries the whole product now, so it gets real rules
+   rather than a card list wearing a header. Columns are fixed
+   width where the content is bounded, the company column takes
+   whatever is left, and every number is tabular so the eye can
+   run down a column without the digits shifting.
+   ============================================================ */
+.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-dark);
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+.tbl tbody td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--color-hair);
+  color: var(--color-body);
+  vertical-align: middle;
+}
+.tbl tbody tr {
+  transition: background 0.14s var(--ease-brand);
+}
+.tbl tbody tr:hover {
+  background: #fbfaf7;
+}
+.tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* The left edge carries the event colour. Four events, four
+   colours, read at a glance down the whole table. */
+.edge {
+  box-shadow: inset 3px 0 0 0 var(--edge, transparent);
+}
+
+/* Everything above is decoration. A person who has asked their
+   operating system to stop moving things gets none of it. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .dot-pulse,
+  .bar-track::after,
+  .radar::before,
+  .radar::after,
+  .a-in,
+  .flick {
+    animation: none;
+  }
+  .a-in {
+    opacity: 1;
+  }
+  .lift:hover {
+    transform: none;
+  }
+}
