@@ -63,6 +63,33 @@ const DAYS = [
  */
 export const MAX_AGE_DAYS = 60;
 
+/**
+ * WHICH VERSION OF THE RULES JUDGED THIS FINDING.
+ *
+ * Bianca found Glassons, a clothing retailer, sitting in the table under
+ * Warehousing. The filter was not the problem: a scan run that same minute did
+ * not produce it, because the retail veto added the day before throws it out.
+ * The problem was that tightening a rule only governs the next scan. Everything
+ * already in the browser had been judged under the old rules and was never
+ * looked at again, so a finding the tool would now refuse to produce was still
+ * on screen a week later.
+ *
+ * Every signal is stamped with the version of the rules that passed it. The
+ * store drops anything stamped with an older one. The cost is that a rule
+ * change empties the table until the next scan, which takes ten seconds, and
+ * that is a far smaller cost than a retailer sitting in front of a partner.
+ *
+ * BUMP THIS whenever the filters change in a way that would alter what gets
+ * kept. The history so far:
+ *   1  the original keyword and code filters
+ *   2  sixty day age ceiling, retail and mining hard vetoes that override an
+ *      ANZSIC code, published value and ATO size reads
+ *   3  Australia wide geography as the deck actually says, known operators by
+ *      name so Cleanaway reads as waste, and unconfirmed items shown rather
+ *      than held back on a busy day
+ */
+export const FILTER_VERSION = 3;
+
 /** 23 Aug 2026 */
 export function fmtDate(iso: string): string {
   const d = new Date(iso);

@@ -7,6 +7,7 @@ import { SOURCES } from "@/lib/sources";
 import { ScanConsole } from "@/components/ScanConsole";
 import { SummaryDrawer } from "@/components/SummaryDrawer";
 import { PulsePanel } from "@/components/PulsePanel";
+import { QualityCheck } from "@/components/QualityCheck";
 import { shortIncome } from "@/lib/size";
 import {
   closingLines,
@@ -644,6 +645,10 @@ export default function ScannerPage() {
               </div>
             )}
 
+            {/* Runs itself on every scan. See QualityCheck for why it is not
+                something anybody has to remember to do. */}
+            <QualityCheck signals={rows} />
+
             {/* controls */}
             <div className="mt-10 flex flex-wrap items-center gap-3">
               <input
@@ -884,6 +889,24 @@ function Row({
               {s.location}
               {s.counterparty ? ` · with ${s.counterparty}` : ""}
             </span>
+            {/* Headline only. Shown rather than hidden, but never dressed up
+                as a filing we read in full. */}
+            {s.confidence === "unconfirmed" && !removed && (
+              <span
+                title="Google News gave us a headline and no article body, so the event is not confirmed from full text. Open the source before you ring."
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  letterSpacing: "0.1em",
+                  color: "rgba(255,255,255,0.4)",
+                  border: "1px solid rgba(255,255,255,0.18)",
+                  borderRadius: 999,
+                  padding: "1px 7px",
+                }}
+              >
+                HEADLINE ONLY
+              </span>
+            )}
             {removed && (
               <span
                 style={{

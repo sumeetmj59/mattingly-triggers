@@ -14,6 +14,7 @@ import {
   TRIGGER_TERMS,
   anzsicBand,
   anzsicSubdivision,
+  knownOperator,
   notOurWorld,
   notOurWorldHard,
   placeLabel,
@@ -232,7 +233,20 @@ export function assess(item: RawItem): Verdict {
     ? undefined
     : SECTOR_TERMS.find((t) => lean.includes(t.term));
 
-  const sector = band?.label ?? keyword?.label?.toLowerCase() ?? null;
+  /*
+   * THE OPERATOR BY NAME.
+   *
+   * Consulted only where neither a published code nor a sector word has
+   * answered, so it can never override a register. Its whole job is the case
+   * the word test cannot reach: a headline that names Cleanaway or Visy and
+   * never says waste or packaging. See KNOWN_OPERATORS in taxonomy.ts for why
+   * this exists and the rule for adding to it.
+   */
+  const named =
+    coded || keyword ? null : knownOperator(`${item.title} ${item.body}`);
+
+  const sector =
+    band?.label ?? keyword?.label?.toLowerCase() ?? named?.toLowerCase() ?? null;
 
   if (!sector) {
     return {
@@ -251,7 +265,7 @@ export function assess(item: RawItem): Verdict {
      reading of their prose. Both are shown, and which is which is shown too. */
   const subCategory = band
     ? (anzsicSubdivision(item.anzsic!) ?? band.label)
-    : keyword?.label;
+    : (keyword?.label ?? named ?? undefined);
   const subCategoryBasis: "code" | "keyword" = band ? "code" : "keyword";
 
   const trigger = TRIGGER_TERMS.find(
@@ -259,7 +273,18 @@ export function assess(item: RawItem): Verdict {
   );
   /* Locality can appear anywhere in a register entry, including deep in the
      description, so this one check is allowed the full text. */
-  const place = GEOGRAPHY_TERMS.find((t) => full.includes(t));
+  /*
+   * A NAMED AUSTRALIAN OPERATOR IS ITSELF A PLACE.
+   *
+   * "Australia's Cleanaway agrees to $6.5 billion EQT takeover" names no city,
+   * so the place test threw it out even after the industry test had been taught
+   * that Cleanaway is waste. Requiring a suburb from a story about a national
+   * company is asking the wrong question. If the operator is on the known list
+   * it is an Australian business, and that is what the test is for.
+   */
+  const place =
+    GEOGRAPHY_TERMS.find((t) => full.includes(t)) ??
+    (named ? "australia" : undefined);
   const placeNeeded = GEOGRAPHY_FROM_TEXT.includes(item.sourceId);
 
   if (placeNeeded && !place) {
@@ -267,7 +292,11 @@ export function assess(item: RawItem): Verdict {
       keep: false,
       confidence: "unconfirmed",
       bucket: "place",
-      reason: `${subCategory}, but no Victorian, NSW or Queensland locality named`,
+      /* The message followed the filter, so when geography was three states
+         it said so. It is Australia wide now and the reason has to match, or
+         the next person reading a cut list is told a rule that no longer
+         exists. */
+      reason: `${subCategory ?? "Right industry"}, but no Australian locality named anywhere in it`,
     };
   }
 
@@ -345,7 +374,7 @@ const QUIET_DAY_FLOOR = 6;
  * long note at the test itself in runScan for why it is sixty rather than seven.
  */
 export { MAX_AGE_DAYS } from "./format";
-import { MAX_AGE_DAYS } from "./format";
+import { FILTER_VERSION, MAX_AGE_DAYS } from "./format";
 
 /* ==========================================================================
    TURNING A RAW ITEM INTO A SIGNAL
@@ -447,6 +476,7 @@ function toSignal(
 
   return {
     id,
+    filterVersion: FILTER_VERSION,
     value: money?.amount,
     valueDisplay: money?.display,
     valueQuote: money?.quote,
@@ -774,8 +804,30 @@ export async function runScan(): Promise<ScanRun> {
     (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt),
   );
 
-  const shortfall = Math.max(0, QUIET_DAY_FLOOR - confirmed.length);
-  const filler = unconfirmed.slice(0, shortfall);
+  /*
+   * UNCONFIRMED ITEMS ARE SHOWN NOW, NOT HELD.
+   *
+   * This was the worst rule in the file and it took a stress test to see it.
+   * Confirmed meant an event was named in text we could read in full.
+   * Unconfirmed mostly meant Google News gave us a headline and no body, which
+   * is a statement about the feed rather than about the company. Unconfirmed
+   * items were then only used to pad a quiet morning up to six rows, so on any
+   * busy day every one of them was silently held back.
+   *
+   * What that cost, in one week of real reading: Visy putting thirty million
+   * into cardboard box manufacturing in Western Sydney, Allied Pinnacle putting
+   * ten million into Sydney manufacturing capacity, Ocius expanding a Sydney
+   * plant, and BioNTech opening a manufacturing facility in Victoria. Four
+   * genuine events, all in our industries, all passed the filter, none of them
+   * shown. Any one of those in front of a partner is the tool failing at the
+   * only job it has.
+   *
+   * They are shown now, capped so a quiet register cannot flood the page, and
+   * the interface marks them as headline only so nobody mistakes one for a
+   * filing we read in full.
+   */
+  const UNCONFIRMED_CAP = 14;
+  const filler = unconfirmed.slice(0, UNCONFIRMED_CAP);
   const signals = [...confirmed, ...filler];
 
   /*
@@ -796,7 +848,7 @@ export async function runScan(): Promise<ScanRun> {
   /* An unconfirmed item that the floor did not reach was read, passed the
      industry test and still did not get shown. That is a third kind of cut and
      it belongs in the same list as the other two. */
-  for (const s of unconfirmed.slice(shortfall)) {
+  for (const s of unconfirmed.slice(UNCONFIRMED_CAP)) {
     recordReject({
       source: s.source,
       title: s.headline,

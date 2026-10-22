@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { DEFAULT_SETTINGS, TEAM } from "./seed";
-import { MAX_AGE_DAYS, NOW_ISO, dayKey } from "./format";
+import { FILTER_VERSION, MAX_AGE_DAYS, NOW_ISO, dayKey } from "./format";
 import type { Person, ScanRun, Settings, Signal, Standing } from "./types";
 
 /**
@@ -148,6 +148,10 @@ function daysSince(iso: string, now: string): number {
 function dropStale(list: Signal[], now: string): Signal[] {
   const cutoff = new Date(now).getTime() - MAX_AGE_DAYS * 86_400_000;
   const next = list.filter((s) => {
+    /* Judged under rules that no longer exist. This is the Glassons fix: a
+       clothing retailer kept under the old filters stayed on screen for a week
+       after the retail veto that would have stopped it was written. */
+    if ((s.filterVersion ?? 0) < FILTER_VERSION) return false;
     const t = Date.parse(s.publishedAt);
     return Number.isFinite(t) && t >= cutoff;
   });

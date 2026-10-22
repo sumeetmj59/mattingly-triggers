@@ -94,6 +94,23 @@ const NOT_A_NAME = new Set([
   "altona", "werribee", "portland", "sunshine", "hallam", "yarraville",
   "corio", "wacol", "darra", "yatala", "crestmead", "hemmant", "narangba",
   "hume", "melton", "brimbank", "wollongong",
+  /* ONE WORD HEADLINE OPENERS THAT REACHED THE COMPANY COLUMN.
+     Every one of these was printed as a company name on 22 October: AI,
+     Warnings, Building, Funding, Capital, Dozens, Previous Waste Awards. A
+     trade publication opens a headline on whatever word carries the story, and
+     a reader that takes the first capitalised run takes the lot.
+
+     The rule for adding here: a word that can open an English sentence and is
+     not, on its own, the name of a business. Longer names built on these words
+     are untouched, so Capital Transport and Building Products survive. */
+  "ai", "artificial", "warnings", "warning", "building", "buildings",
+  "funding", "funded", "capital", "dozens", "previous", "major",
+  "leading", "top", "key", "first", "second", "third", "industry",
+  "manufacturing", "logistics", "waste", "recycling", "packaging",
+  "construction", "transport", "freight", "supply", "chain", "global",
+  "national", "report", "reports", "study", "survey", "awards", "award",
+  "expand", "expands", "expanding", "produce", "meet", "how", "why", "what",
+  "when", "where", "inside", "behind", "after", "before", "amid", "tassie",
 ]);
 
 /**

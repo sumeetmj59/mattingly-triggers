@@ -344,11 +344,75 @@ export const NOT_OUR_WORLD: Array<{
     /* Mining and resources. Red Hill Mining Lease arrived as BHP Group Limited
        in the manufacturing band, because ANZSIC 21 covers primary metal and the
        word metal does the rest. Digging it up is not making it. */
-    re: /\b(mining lease|coal mine|iron ore|gold mine|exploration licence|drilling programme|drilling program|ore body|tenement|jorc|open pit|longwall|bauxite|lithium brine)\b/i,
+    /*
+     * Widened after a scan returned nine lithium and rare earth explorers from
+     * the ASX in one morning, all classified as metals manufacturing because
+     * ANZSIC 19 to 22 covers primary metal. Digging it up is not making it, and
+     * an explorer with no revenue is not a mid market operator either. The
+     * company name forms matter most: anything calling itself Resources,
+     * Minerals or Exploration is telling us what it does.
+     */
+    re: /\b(mining lease|coal mine|iron ore|gold mine|exploration licence|drilling programme|drilling program|ore body|tenement|jorc|open pit|longwall|bauxite|lithium|rare earths?|nickel|uranium|cobalt|graphite|mineral sands|gold project|exploration (?:update|results|target)|(?:resources|minerals|mining|exploration|metals|gold|lithium) (?:limited|ltd|nl|corporation|corp)\b)/i,
     label: "mining and resources",
     hard: true,
   },
 ];
+
+/**
+ * THE OPERATORS THE FILTER OUGHT TO KNOW BY NAME.
+ *
+ * Bianca set a test: something published in the Australian market in the last
+ * few days that the tool should have caught. The answer was almost certainly
+ * "Australia's Cleanaway agrees to $6.5 billion EQT takeover", published three
+ * days before the test. Waste and recycling is one of our five industries, the
+ * figure is six and a half billion, and the scan threw it out with the reason
+ * "nothing in it names an industry we sell into".
+ *
+ * It was right, in the narrow sense. That headline contains the words Cleanaway
+ * and takeover and never contains waste, recycling, or any other term on our
+ * list. A keyword test reads the sentence. It does not know that Cleanaway is
+ * the largest waste management business in the country.
+ *
+ * This is the smallest honest fix: a short list of operators big enough that
+ * their name alone identifies the industry, each tied to the sector they
+ * actually trade in. It is not a replacement for the reading test, which is
+ * what handles the thousands of companies not on any list. It is what stops the
+ * tool missing the twenty names that would most embarrass us.
+ *
+ * Rules for adding to it. Only companies whose name is unambiguous in Australian
+ * usage, and only where the sector is beyond argument. No private equity firms,
+ * no banks, no conglomerates whose industrial arm is a minority of the business.
+ */
+export const KNOWN_OPERATORS: Array<{ re: RegExp; label: string }> = [
+  {
+    re: /\b(cleanaway|veolia australia|suez australia|remondis|solo resource|bingo industries|repurpose it|visy recycling|sims metal|sims limited|iplex|tomra)\b/i,
+    label: "Waste",
+  },
+  {
+    re: /\b(visy|amcor|orora|pact group|opal packaging|pro-?pac|detmold|close the loop)\b/i,
+    label: "Packaging",
+  },
+  {
+    re: /\b(boral|adbri|brickworks|james hardie|csr limited|fletcher building|bluescope|infrabuild|austral bricks|big river industries|gwa group)\b/i,
+    label: "Building supplies",
+  },
+  {
+    re: /\b(linfox|toll group|team global express|startrack|followmont|ron finemore|k&s corporation|centurion transport|sct logistics|lindsay australia|silk logistics|bevchain)\b/i,
+    label: "Logistics",
+  },
+  {
+    re: /\b(bega cheese|bega group|spc global|simplot australia|ingham|inghams|don kr|patties foods|mondelez australia|goodman fielder|allied pinnacle|manildra|capilano|murray goulburn|saputo dairy australia|peters ice cream|golden circle)\b/i,
+    label: "Manufacturing",
+  },
+];
+
+/** The sector a well known operator trades in, where the text names one. */
+export function knownOperator(text: string): string | null {
+  for (const { re, label } of KNOWN_OPERATORS) {
+    if (re.test(text)) return label;
+  }
+  return null;
+}
 
 /** The world this text belongs to, if it is not ours. */
 export function notOurWorld(text: string): string | null {
@@ -571,6 +635,78 @@ export const GEOGRAPHY_GROUPS: GeographyGroup[] = [
       "narangba",
     ],
   },
+  {
+    label: "The rest of Australia",
+    note: "Australia wide, Victoria first. The filter Bianca signed off says the whole country, and this group is what makes that true",
+    /*
+     * WHY THIS GROUP EXISTS.
+     *
+     * The three groups above were the whole list, so the place test read "no
+     * Victorian, NSW or Queensland locality named" and threw the item out. That
+     * is not the signed off filter. Filter two is Australia wide, Victoria
+     * first, and for weeks the tool was quietly enforcing something narrower.
+     *
+     * The cost was measurable. One week of Google News carried a transport
+     * operator buying the country's first solar powered refrigeration unit,
+     * cut for naming no east coast city. Every genuine Western Australian and
+     * South Australian industrial was going the same way.
+     *
+     * Victoria first is still true and still matters. It lives in the ranking
+     * rather than in the filter, which is where a preference belongs. A filter
+     * decides what we are allowed to see. A ranking decides what we look at
+     * first. Confusing the two is what lost us the items above.
+     */
+    /*
+     * THE WORDS AUSTRALIA AND AUSTRALIAN ARE DELIBERATELY NOT HERE.
+     *
+     * They were, for about an hour, and the result was a 16 row morning turning
+     * into 81 rows of Finnish Metso, a Russian plant, the Trump administration,
+     * Rotork plc at UK Companies House and nine lithium explorers. Every one of
+     * them mentions Australia once and none of them is an Australian industrial
+     * business.
+     *
+     * A country name in a sentence says what the sentence is about, not where
+     * the company is. A state, a city or an industrial suburb says where the
+     * company is. So the group below is every state and territory and the
+     * places inside them, which is genuinely Australia wide, and the bare
+     * country name stays out.
+     */
+    terms: [
+      "western australia",
+      "south australia",
+      "northern territory",
+      "tasmania",
+      "canberra",
+      /*
+       * "act" is NOT in this list and must never be.
+       *
+       * The place test is a substring match, so the three letters a c t match
+       * manufACTuring, contrACT and transACTion, which is to say almost every
+       * industrial article ever written. Adding it turned a sixteen row morning
+       * into seventy one rows of Finnish Metso, a Moroccan fertiliser group and
+       * the Trump administration. Two letter and three letter abbreviations are
+       * only safe here when they cannot appear inside an ordinary word.
+       */
+      "perth",
+      "adelaide",
+      "darwin",
+      "hobart",
+      "launceston",
+      "kwinana",
+      "welshpool",
+      "canning vale",
+      "bibra lake",
+      "henderson",
+      "wingfield",
+      "regency park",
+      "lonsdale",
+      "edinburgh park",
+      "whyalla",
+      "port pirie",
+      "burnie",
+      "devonport",
+    ],
+  },
 ];
 
 export const GEOGRAPHY_TERMS: string[] = GEOGRAPHY_GROUPS.flatMap(
@@ -591,6 +727,8 @@ const PLACE_LABEL: Record<string, string> = {
   nsw: "NSW",
   qld: "QLD",
   "new south wales": "New South Wales",
+  /* Used only where a known national operator stood in for a locality. */
+  australia: "Australia",
 };
 
 export function placeLabel(hit: string): string {

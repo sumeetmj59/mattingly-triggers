@@ -78,6 +78,15 @@ const FOLLOWS: Record<
   },
 };
 
+const SOURCE_NAME: Record<string, string> = {
+  accc: "the ACCC acquisitions register",
+  asic: "ASIC published notices",
+  asx: "ASX announcements",
+  planning: "a council planning register",
+  trade: "the trade press",
+  news: "Google News",
+};
+
 /** Days ago, said the way a person says it. */
 function ageLabel(iso: string): string {
   const d = Math.max(
@@ -208,35 +217,39 @@ export function SummaryDrawer({
         </div>
 
         {/* ----------------------------------------------- the link check */}
-        <Block title="Link check">
-          {checking && <Dim>Following the link now.</Dim>}
+        {/*
+          Written for a partner, not for a developer.
+
+          This said "The page answered 200" until Bianca read it over Sumeet's
+          shoulder. A status code is an answer to a question nobody in this firm
+          is asking. What they want to know is where it came from and whether
+          the page still says what we claim it says.
+        */}
+        <Block title="Where this came from">
+          {checking && <Dim>Opening the page now to check it.</Dim>}
           {!checking && check && (
             <>
               <Line
                 good={!!check.ok}
                 text={
                   check.ok
-                    ? `The page answered ${check.status}.`
-                    : `The page did not answer. ${check.reason ?? ""}`
+                    ? `Found on ${SOURCE_NAME[signal.source]}. The page is live and we opened it just now.`
+                    : `Found on ${SOURCE_NAME[signal.source]}, but the page will not open today. ${check.reason ?? ""}`
                 }
               />
               {check.stillOnWrapper && (
                 <Line
                   good={false}
-                  text="This is a Google News redirect that did not resolve on the server. It will usually resolve in your browser."
+                  text="Google News hands this over through a redirect, so we could not read the article from here. It will open normally when you click it."
                 />
               )}
-              {check.title && (
-                <Dim>
-                  Page title: {check.title}
-                </Dim>
-              )}
+              {check.title && <Dim>The page is titled: {check.title}</Dim>}
               <Line
                 good={!!check.companyNamed}
                 text={
                   check.companyNamed
-                    ? "The company we named appears on that page."
-                    : "The company we named does not appear on that page, so check the name before you ring anybody."
+                    ? "The company we named is on that page, so the match is sound."
+                    : "The company we named is not on that page. Check the name before you ring anybody."
                 }
               />
             </>

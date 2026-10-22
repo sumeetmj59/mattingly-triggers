@@ -43,8 +43,19 @@ function fingerprint(urls: string[]): string {
   return h.toString(36);
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const at = new Date().toISOString();
+
+  /*
+   * How many headlines to return per source. Three is right for the panel.
+   * A larger number is for a stress test, when somebody wants to read
+   * everything a register published this week and judge the filter against it
+   * by eye rather than by trusting our counts.
+   */
+  const asked = Number(new URL(req.url).searchParams.get("latest") ?? 3);
+  const perSource = Number.isFinite(asked)
+    ? Math.min(Math.max(asked, 1), 800)
+    : 3;
 
   const pulses = await Promise.all(
     SOURCES.map(async (meta) => {
@@ -74,7 +85,7 @@ export async function GET() {
           latest: items
             .slice()
             .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-            .slice(0, 3)
+            .slice(0, perSource)
             .map((i) => ({
               title: i.title.slice(0, 140),
               publishedAt: i.publishedAt,

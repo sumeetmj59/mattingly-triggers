@@ -145,6 +145,13 @@ export interface Signal {
   /** The four digit ANZSIC classes the source published, when it published any. */
   anzsic?: string[];
 
+  /**
+   * Which generation of the filters passed this. Anything stamped older than
+   * the current FILTER_VERSION is dropped on load, because the rules that let
+   * it through no longer exist. See the note in format.ts.
+   */
+  filterVersion?: number;
+
   /* ----------------------------------------------------------- the size */
 
   /** What the size read concluded. See size.ts for what each band can mean. */
