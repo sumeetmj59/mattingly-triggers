@@ -152,6 +152,14 @@ export interface Signal {
    */
   filterVersion?: number;
 
+  /**
+   * Other registers or mastheads that carried the same story, where this row
+   * absorbed them. Three reports of one deal is a fact about the deal, so it
+   * is kept rather than discarded with the duplicates.
+   */
+  alsoReportedBy?: SourceId[];
+  alsoReportedCount?: number;
+
   /* ----------------------------------------------------------- the size */
 
   /** What the size read concluded. See size.ts for what each band can mean. */

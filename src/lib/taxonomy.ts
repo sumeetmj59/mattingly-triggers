@@ -414,6 +414,31 @@ export function knownOperator(text: string): string | null {
   return null;
 }
 
+/**
+ * The operator's own name, properly cased, where the text names one.
+ *
+ * Reading a company off a headline produced "Australia Cleanaway", because the
+ * headline opened "Australia's Cleanaway agrees to" and the name reader took
+ * the capitalised run. When we already know the company by name there is no
+ * reason to guess at it from the surrounding words.
+ */
+export function knownOperatorName(text: string): string | null {
+  for (const { re } of KNOWN_OPERATORS) {
+    const m = re.exec(text);
+    if (m) {
+      return m[0]
+        .split(/\s+/)
+        .map((w) =>
+          w.length <= 3 && w === w.toUpperCase()
+            ? w
+            : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(),
+        )
+        .join(" ");
+    }
+  }
+  return null;
+}
+
 /** The world this text belongs to, if it is not ours. */
 export function notOurWorld(text: string): string | null {
   for (const { re, label } of NOT_OUR_WORLD) {

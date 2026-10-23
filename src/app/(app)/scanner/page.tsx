@@ -889,6 +889,24 @@ function Row({
               {s.location}
               {s.counterparty ? ` · with ${s.counterparty}` : ""}
             </span>
+            {/* Three mastheads on one deal is a fact about the deal, so the
+                merge is shown rather than hidden. */}
+            {!!s.alsoReportedCount && (
+              <span
+                title="The same story was carried by other sources and folded into this row."
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  letterSpacing: "0.08em",
+                  color: "var(--color-gold)",
+                  border: "1px solid rgba(190,156,64,0.4)",
+                  borderRadius: 999,
+                  padding: "1px 7px",
+                }}
+              >
+                REPORTED {s.alsoReportedCount + 1} TIMES
+              </span>
+            )}
             {/* Headline only. Shown rather than hidden, but never dressed up
                 as a filing we read in full. */}
             {s.confidence === "unconfirmed" && !removed && (

@@ -6,6 +6,7 @@ import { fetchGoogleNews } from "./gnews";
 import { fetchPlanningApplications } from "./planning";
 import { resolveCompany, type CompanyName } from "./company-name";
 import { findPublishedValue } from "./money";
+import { collapseStories } from "./dedupe";
 import { loadSizes, sizeFor } from "./size";
 import { classify, nameIsInText, type ClassifyInput } from "./classify";
 import {
@@ -15,6 +16,7 @@ import {
   anzsicBand,
   anzsicSubdivision,
   knownOperator,
+  knownOperatorName,
   notOurWorld,
   notOurWorldHard,
   placeLabel,
@@ -471,8 +473,30 @@ function toSignal(
 ): Signal {
   const full = `${item.title} ${item.body}`;
   const evidence = (item.facts ?? item.body).slice(0, 400).trim();
-  const named = companyOf(item);
+  let named = companyOf(item);
   const money = findPublishedValue(item.title, item.facts, item.body);
+
+  /*
+   * A name we already know beats a name read off a headline.
+   *
+   * "Australia's Cleanaway agrees to" produced the company "Australia
+   * Cleanaway", because the reader takes the capitalised run and the headline
+   * opened on the country. Where the text names an operator we hold on the
+   * known list, that name is used instead and is a fact rather than a reading.
+   */
+  const operator = knownOperatorName(`${item.title} ${item.body}`);
+  if (operator && named.name.toLowerCase() !== operator.toLowerCase()) {
+    const readIsPoor =
+      named.basis !== "register" ||
+      named.name.toLowerCase().includes(operator.toLowerCase());
+    if (readIsPoor) {
+      named = {
+        name: operator,
+        basis: named.basis,
+        note: `Matched against the known operator list rather than read off the headline, which gave "${named.name}"`,
+      };
+    }
+  }
 
   return {
     id,
@@ -828,7 +852,11 @@ export async function runScan(): Promise<ScanRun> {
    */
   const UNCONFIRMED_CAP = 14;
   const filler = unconfirmed.slice(0, UNCONFIRMED_CAP);
-  const signals = [...confirmed, ...filler];
+
+  /* One deal, one row. See dedupe.ts: the old url and headline key only ever
+     caught verbatim reprints, so the Cleanaway takeover arrived three times. */
+  const collapsed = collapseStories([...confirmed, ...filler]);
+  const signals = collapsed.signals;
 
   /*
    * THE SIZE READ.
