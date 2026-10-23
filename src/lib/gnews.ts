@@ -42,10 +42,68 @@ const TIMEOUT_MS = 12_000;
  * when:7d is Google's own recency operator. Anything older is somebody else's
  * news by the time we would call.
  */
-const INDUSTRY =
-  '(manufacturer OR manufacturing OR factory OR packaging OR "waste management" ' +
-  'OR recycling OR logistics OR freight OR warehouse OR "building products" ' +
-  "OR fabrication OR foundry)";
+/**
+ * THE HUNDRED ITEM CEILING, AND WHY THE QUERIES ARE SPLIT.
+ *
+ * A Google News RSS feed returns at most a hundred items and says nothing when
+ * it truncates. Eight broad queries were averaging ninety items each, which
+ * means several were sitting on the ceiling and Google was quietly throwing
+ * away the rest before we ever saw it. Items were going missing for a reason
+ * that had nothing to do with our filters, and no amount of filter work would
+ * have found them.
+ *
+ * The fix is narrower queries, not more of them for its own sake. Each one now
+ * pairs a single event group with a single industry group, so the result set
+ * is small enough to come back whole. Five industry groups by six event groups
+ * would be thirty queries, which is more fetches than this needs, so the
+ * industries are grouped into three that rarely co-occur in a headline.
+ *
+ * The check that this worked lives in the adapter: any query that comes back
+ * with a hundred items is reported as truncated on the Sources page rather
+ * than passing silently.
+ */
+const MAKE =
+  '(manufacturer OR manufacturing OR factory OR foundry OR fabrication OR packaging)';
+const MOVE =
+  '(logistics OR freight OR warehouse OR "distribution centre" OR transport OR haulage)';
+const RESOURCE =
+  '("waste management" OR recycling OR "building products" OR quarry OR "building supplies")';
+
+const GROUPS: Array<{ tag: string; terms: string }> = [
+  { tag: "make and pack", terms: MAKE },
+  { tag: "move and store", terms: MOVE },
+  { tag: "waste and building", terms: RESOURCE },
+];
+
+const EVENTS: Array<{ tag: string; terms: string }> = [
+  {
+    tag: "Ownership change",
+    terms: '(acquires OR "acquired by" OR takeover OR buys OR "has bought")',
+  },
+  {
+    tag: "Private equity",
+    terms: '("private equity" OR "management buyout" OR divests OR "sells its")',
+  },
+  {
+    tag: "Distress",
+    terms:
+      '(administration OR receivership OR liquidation OR "voluntary administration")',
+  },
+  {
+    tag: "Closures and cuts",
+    terms: '("job cuts" OR redundancies OR "closes its" OR shuts)',
+  },
+  {
+    tag: "Leadership change",
+    terms:
+      '("appointed chief executive" OR "new chief executive" OR "new managing director" OR "appoints CFO")',
+  },
+  {
+    tag: "Expansion",
+    terms:
+      '("new facility" OR "new plant" OR "distribution centre" OR "expands its" OR "opens new")',
+  },
+];
 
 export interface NewsQuery {
   /** Shown on the Sources page so the query set is never a mystery. */
@@ -53,38 +111,25 @@ export interface NewsQuery {
   q: string;
 }
 
+/**
+ * Eighteen narrow queries rather than eight broad ones, plus two that are
+ * scoped by place instead of by industry, because a Victorian expansion story
+ * often names the town and never names the sector.
+ */
 export const NEWS_QUERIES: NewsQuery[] = [
+  ...EVENTS.flatMap((e) =>
+    GROUPS.map((g) => ({
+      label: `${e.tag}, ${g.tag}`,
+      q: `${e.terms} ${g.terms} Australia when:7d`,
+    })),
+  ),
   {
-    label: "Ownership change",
-    q: `(acquires OR "acquired by" OR takeover OR "buys") ${INDUSTRY} Australia when:7d`,
+    label: "Expansion, Victoria by place",
+    q: `${MAKE} (Victoria OR Melbourne OR Geelong OR Dandenong OR Ballarat OR Bendigo) (expansion OR "new site" OR investment) when:7d`,
   },
   {
-    label: "Ownership change, private equity",
-    q: `("private equity" OR "management buyout" OR divests OR "sells its") ${INDUSTRY} Australia when:7d`,
-  },
-  {
-    label: "Distress",
-    q: `(administration OR receivership OR liquidation OR "voluntary administration") ${INDUSTRY} Australia when:7d`,
-  },
-  {
-    label: "Distress, closures and cuts",
-    q: `("job cuts" OR redundancies OR "closes its" OR "shuts") ${INDUSTRY} Australia when:7d`,
-  },
-  {
-    label: "Leadership change",
-    q: `("appointed chief executive" OR "new chief executive" OR "new managing director" OR "appoints CFO") ${INDUSTRY} Australia when:7d`,
-  },
-  {
-    label: "Expansion",
-    q: `("new facility" OR "new plant" OR "distribution centre" OR "expands its") ${INDUSTRY} Australia when:7d`,
-  },
-  {
-    label: "Expansion, Victoria",
-    q: `${INDUSTRY} (Victoria OR Melbourne OR Geelong OR Dandenong) (expansion OR "new site" OR investment) when:7d`,
-  },
-  {
-    label: "Expansion, New South Wales and Queensland",
-    q: `${INDUSTRY} (Sydney OR Newcastle OR Brisbane OR Toowoomba) (expansion OR "new site" OR investment) when:7d`,
+    label: "Expansion, New South Wales and Queensland by place",
+    q: `${MAKE} (Sydney OR Newcastle OR Brisbane OR Toowoomba OR Ipswich) (expansion OR "new site" OR investment) when:7d`,
   },
 ];
 
@@ -118,9 +163,24 @@ export async function fetchGoogleNews(): Promise<NewsResult> {
   const seen = new Set<string>();
   const items: RawItem[] = [];
 
+  /**
+   * TRUNCATION HAS TO REPORT ITSELF.
+   *
+   * Google caps an RSS feed at a hundred items and does not say so. A query
+   * that comes back with exactly a hundred has almost certainly been cut off,
+   * and the items beyond the cut are invisible to every filter downstream.
+   * That is the worst kind of gap, because the tool looks like it is working.
+   *
+   * Any query sitting on the ceiling is named on the Sources page so it can be
+   * split further, which is the only real fix.
+   */
+  const truncated: string[] = [];
+
   for (const { query, xml } of answered) {
     if (!xml) continue;
-    for (const item of parseNews(xml, query.label)) {
+    const parsed = parseNews(xml, query.label);
+    if (parsed.length >= 100) truncated.push(query.label);
+    for (const item of parsed) {
       const key = item.title.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
@@ -130,13 +190,19 @@ export async function fetchGoogleNews(): Promise<NewsResult> {
 
   const failed = NEWS_QUERIES.length - answered.length;
 
+  const parts = [`${items.length} read from ${NEWS_QUERIES.length} queries`];
+  if (failed) parts.push(`${failed} failed`);
+  if (truncated.length) {
+    parts.push(
+      `${truncated.length} hit Google's hundred item cap and were cut short: ${truncated.slice(0, 3).join(", ")}`,
+    );
+  }
+
   return {
-    ok: failed === 0,
+    ok: failed === 0 && truncated.length === 0,
     items,
     scanned: items.length,
-    note: failed
-      ? `${items.length} read, ${failed} of ${NEWS_QUERIES.length} queries failed`
-      : `${items.length} read from ${NEWS_QUERIES.length} queries`,
+    note: parts.join(". "),
   };
 }
 
