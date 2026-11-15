@@ -95,11 +95,34 @@ function best(a: Signal, b: Signal): Signal {
   return (a.value ?? -1) >= (b.value ?? -1) ? a : b;
 }
 
-function sameStory(a: Signal, b: Signal): boolean {
-  if (a.type !== b.type) return false;
+/** Registers that file against a single named legal entity. */
+const FILES_ONE_ENTITY = new Set<SourceId>(["asx", "accc"]);
 
+function sameStory(a: Signal, b: Signal): boolean {
   const gap = Math.abs(Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
-  if (!Number.isFinite(gap) || gap > WINDOW_DAYS * 86_400_000) return false;
+  if (!Number.isFinite(gap)) return false;
+
+  /*
+   * ONE COMPANY, ONE ROW, ON THE REGISTERS.
+   *
+   * The exchange files several announcements against the same entity on the
+   * same day, so IGO Limited and American Tungsten both arrived twice in one
+   * morning. Those are two filings and one company, and a person triaging does
+   * not want the same name twice. Register sourced rows for the same company
+   * inside two days collapse regardless of event type, which the rules below
+   * will not do because they require the types to match.
+   */
+  if (
+    FILES_ONE_ENTITY.has(a.source) &&
+    a.source === b.source &&
+    gap <= 2 * 86_400_000 &&
+    a.company.trim().toLowerCase() === b.company.trim().toLowerCase()
+  ) {
+    return true;
+  }
+
+  if (a.type !== b.type) return false;
+  if (gap > WINDOW_DAYS * 86_400_000) return false;
 
   /* The figure. Two waste deals reported at exactly $6.5bn in the same week
      are one deal. An exact match on the printed figure, not on the raw number,

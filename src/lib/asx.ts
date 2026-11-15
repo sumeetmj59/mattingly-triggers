@@ -61,7 +61,11 @@ export interface AsxResult {
  */
 const GICS_WORDS: Record<string, string> = {
   "capital goods": "manufacturing industrial engineering building construction",
-  materials: "manufacturing materials chemical metal packaging paper",
+  /* "metal" removed. GICS Materials covers a packaging converter in Dandenong
+     and a lithium explorer in the Pilbara, and the word metal was pulling the
+     whole second half in. A real metal fabricator reaches us through Capital
+     Goods or Building Products instead. */
+  materials: "manufacturing materials chemical packaging paper",
   "containers & packaging": "packaging manufacturing",
   "commercial services & supplies": "waste recycling industrial services",
   transportation: "transport logistics freight warehousing",
@@ -84,7 +88,19 @@ const GICS_INDUSTRY_WORDS: Record<string, string> = {
   "paper & forest products": "paper pulp timber",
   chemicals: "chemical manufacturing",
   "construction materials": "building construction materials",
-  "metals & mining": "metal",
+  /*
+   * "metals & mining" is deliberately absent.
+   *
+   * It mapped to "metal", which put every explorer on the exchange into the
+   * manufacturing band. On 15 November that was American Tungsten & Antimony,
+   * Aureka, IGO and Reedy Lagoon in one morning, all classified as industrial
+   * manufacturers off a single word.
+   *
+   * Digging ore out of the ground is not making anything, and an explorer with
+   * no revenue is not a mid market operator. A business that genuinely smelts
+   * or fabricates metal is classified by the exchange under Capital Goods or
+   * Building Products and still reaches us through those.
+   */
   "building products": "building manufacturing",
   machinery: "manufacturing engineering industrial",
   "trading companies & distributors": "distribution industrial",
@@ -261,6 +277,38 @@ function toRawItem(row: AsxAnnouncement): RawItem | null {
   const triggerWords = TYPE_WORDS.filter(([re]) => types.some((t) => re.test(t)))
     .map(([, word]) => word)
     .join(" ");
+
+  /**
+   * CLASSIFICATIONS WE DO NOT SELL INTO, DROPPED HERE.
+   *
+   * Removing "metals & mining" from the translation table was not enough. The
+   * facts line carries the exchange's own words, "Industry Metals & Mining",
+   * into the body, and the keyword test downstream reads the word metal out of
+   * it and files an explorer as a manufacturer. On 15 November that was
+   * American Tungsten & Antimony, Aureka, IGO, Reedy Lagoon, Australian
+   * Vanadium and Austral Resources in a single morning.
+   *
+   * The exchange has already told us what these companies do. Arguing with it
+   * further down the pipeline using keywords is the wrong shape. The row is
+   * dropped here, where the classification is a fact rather than a guess.
+   */
+  const EXCLUDED_GICS = new Set([
+    "metals & mining",
+    "oil, gas & consumable fuels",
+    "energy equipment & services",
+    "banks",
+    "insurance",
+    "capital markets",
+    "biotechnology",
+    "pharmaceuticals",
+    "health care providers & services",
+    "hotels, restaurants & leisure",
+    "entertainment",
+    "interactive media & services",
+    "equity real estate investment trusts (reits)",
+    "real estate management & development",
+  ]);
+  if (EXCLUDED_GICS.has((info?.industry ?? "").toLowerCase())) return null;
 
   /* THE INDUSTRY WORDS.
      Both levels of the GICS classification are translated and both are kept,

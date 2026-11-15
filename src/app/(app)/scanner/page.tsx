@@ -86,7 +86,15 @@ export default function ScannerPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"value" | "newest" | "company">("value");
+  /*
+   * Newest first by default, not biggest.
+   *
+   * Sorting by value meant the largest deal of the last two months sat at the
+   * top of every morning until it aged out, and the thing that happened
+   * yesterday was below the fold. The question this tool answers is what has
+   * just happened. Biggest first is still one click away.
+   */
+  const [sort, setSort] = useState<"value" | "newest" | "company">("newest");
   /**
    * Null means this report is the scan that just ran. A number means somebody
    * opened a window of earlier results, and the heading has to say so rather
@@ -295,7 +303,28 @@ export default function ScannerPage() {
    * Remove gives them no way to tell whether they hit the right one, and the
    * next scan clears them out anyway.
    */
-  const open = useMemo(() => signals, [signals]);
+  /**
+   * THE REPORT IS THIS SCAN, NOT EVERYTHING WE HAVE EVER HELD.
+   *
+   * This is the fault behind "Cleanaway is still sitting on top after thirty
+   * days". The report was the union of every finding in the browser, and the
+   * store keeps them for sixty days, so a $6.5bn deal from October was still
+   * being ranked above everything the scan found this morning. Press scan, see
+   * last month: that is not a scanner, it is an archive with a button on it.
+   *
+   * The report now shows what the run returned. Looking further back is a
+   * deliberate click on one of the earlier result windows, which is where that
+   * behaviour belonged all along.
+   */
+  const open = useMemo(() => {
+    const fromRun = lastRun?.signals?.length
+      ? new Set(lastRun.signals.map((s) => s.id))
+      : null;
+    if (!fromRun) return signals;
+    /* Read from the store rather than from the run, so a company you filed
+       keeps its standing instead of reverting on every scan. */
+    return signals.filter((s) => fromRun.has(s.id));
+  }, [signals, lastRun]);
 
   /** Everything found inside a window, by our clock rather than the source's. */
   const inWindow = useCallback(

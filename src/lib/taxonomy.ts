@@ -308,8 +308,27 @@ export const NOT_OUR_WORLD: Array<{
        They are owned by governments and infrastructure funds, they run to a
        ten year capital plan, and none of them is a mid market business that
        needs the kind of help Mattingly sell. */
-    re: /\b(airport|bypass|motorway|toll road|freeway|rail corridor|light rail|metro line|port authority|intermodal terminal|inland rail)\b/i,
+    /*
+     * Widened on 15 November. The feed returned Bruce Highway, M5 Westbound
+     * Upgrade, NSW Terrigal Drive and Ipswich Hospital Expansion as companies,
+     * because a road project names a road and the name reader takes it. These
+     * are government capital works. There is real money in them and none of it
+     * is a mid market private operator we can sell to, which is the only test
+     * that matters here.
+     */
+    re: /\b(airport|bypass|motorway|toll road|freeway|highway|rail corridor|light rail|metro line|port authority|intermodal terminal|inland rail|road upgrade|duplication|interchange|level crossing|hospital|school upgrade|water treatment plant|desalination)\b/i,
     label: "public infrastructure",
+  },
+  {
+    /*
+     * A government announcing a programme is not a company with a trigger. The
+     * feed produced "WA Gov" and "QLD Gov" as companies off grant and funding
+     * announcements. The recipients of those grants are often exactly who we
+     * want, but the announcement names the department, not them, so there is
+     * nobody to ring on the row.
+     */
+    re: /\b(state government|federal government|minister for|department of|\bgov\b|grant (?:program|programme|round|funding)|funding (?:round|boost|package)|taxpayer|budget allocation|election commitment)\b/i,
+    label: "a government announcement rather than a company",
   },
   {
     re: /\b(university|campus|school term|curriculum|hospital ward|clinic|charity|fundraiser|church|cathedral)\b/i,
