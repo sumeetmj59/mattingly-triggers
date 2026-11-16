@@ -29,7 +29,8 @@ interface Row {
   id: string;
   company: string;
   ok?: boolean;
-  named?: boolean;
+  /** null where the link went through a redirect we could not follow. */
+  named?: boolean | null;
   wrapper?: boolean;
 }
 
@@ -90,7 +91,7 @@ export function QualityCheck({ signals }: { signals: Signal[] }) {
           }).then((x) => x.json());
           results.set(s.id, {
             ok: !!r.ok,
-            named: !!r.companyNamed,
+            named: r.companyNamed === null ? null : !!r.companyNamed,
             wrapper: !!r.stillOnWrapper,
           });
         } catch {
@@ -118,7 +119,12 @@ export function QualityCheck({ signals }: { signals: Signal[] }) {
 
   const checked = rows.filter((r) => r.ok !== undefined);
   const dead = rows.filter((r) => r.ok === false);
-  const mismatched = rows.filter((r) => r.ok && r.named === false && !r.wrapper);
+  /* named is null where the link went through a Google redirect we could not
+     follow. Unknown is not a mismatch, and reporting it as one was crying wolf
+     on half the table every morning. */
+  const mismatched = rows.filter(
+    (r) => r.ok && r.named === false && !r.wrapper,
+  );
   const wrappers = rows.filter((r) => r.wrapper);
   const junk = signals.filter((s) => unusableName(s.company));
 

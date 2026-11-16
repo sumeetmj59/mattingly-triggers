@@ -108,15 +108,32 @@ export async function POST(req: Request) {
      * news.google.com is therefore a failure even though the status is 200,
      * and it has to be called out rather than counted as a pass.
      */
+    /*
+     * A DOUBLE NEGATIVE THAT NEVER FIRED.
+     *
+     * This read `!/^\/articles\//.test(path) === false`, which collapses to
+     * "path starts with /articles/". The URLs Google actually hands back are
+     * /rss/articles/..., so the test was never true and the wrapper flag never
+     * fired once. The visible result was seven rows a morning reported as
+     * "company not on the page" when the truth was that we never reached the
+     * page at all. A check that cries wolf seven times out of sixteen is worse
+     * than no check, because people stop reading it in a week.
+     *
+     * Landing anywhere on news.google.com means the redirect did not resolve.
+     * There is no path worth inspecting.
+     */
     const landed = new URL(res.url || url);
-    const wrapper =
-      landed.hostname.endsWith("news.google.com") &&
-      !/^\/articles\//.test(landed.pathname) === false;
+    const wrapper = landed.hostname.endsWith("news.google.com");
 
     const want = tokens(body.company ?? "");
     const upper = text.toUpperCase();
     const hits = want.filter((w) => upper.includes(w));
-    const named = want.length > 0 && hits.length >= Math.ceil(want.length / 2);
+    /* Never claim the company is missing from a page we did not reach. On a
+       wrapper the answer is unknown, and unknown is reported as its own state
+       rather than folded into a failure. */
+    const named = wrapper
+      ? null
+      : want.length > 0 && hits.length >= Math.ceil(want.length / 2);
 
     return NextResponse.json({
       ok: res.ok,

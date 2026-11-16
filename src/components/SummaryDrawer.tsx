@@ -28,7 +28,8 @@ interface Check {
   status?: number;
   finalUrl?: string;
   title?: string | null;
-  companyNamed?: boolean;
+  /** null where the link went through a redirect we could not follow. */
+  companyNamed?: boolean | null;
   stillOnWrapper?: boolean;
   reason?: string;
 }
@@ -243,15 +244,19 @@ export function SummaryDrawer({
                   text="Google News hands this over through a redirect, so we could not read the article from here. It will open normally when you click it."
                 />
               )}
-              {check.title && <Dim>The page is titled: {check.title}</Dim>}
-              <Line
-                good={!!check.companyNamed}
-                text={
-                  check.companyNamed
-                    ? "The company we named is on that page, so the match is sound."
-                    : "The company we named is not on that page. Check the name before you ring anybody."
-                }
-              />
+              {check.title && !check.stillOnWrapper && (
+                <Dim>The page is titled: {check.title}</Dim>
+              )}
+              {check.companyNamed !== null && (
+                <Line
+                  good={!!check.companyNamed}
+                  text={
+                    check.companyNamed
+                      ? "The company we named is on that page, so the match is sound."
+                      : "The company we named is not on that page. Check the name before you ring anybody."
+                  }
+                />
+              )}
             </>
           )}
         </Block>
