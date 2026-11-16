@@ -584,6 +584,8 @@ async function readAll(
     title: k.item.title,
     body: k.item.facts ?? k.item.body,
     keywordReason: k.signal.reason ?? "",
+    company: k.signal.company,
+    companyBasis: k.signal.companyBasis,
   }));
 
   const result = await classify(inputs);
@@ -635,17 +637,31 @@ async function readAll(
        the thing and the other matched against it. */
     if (j.type) next.type = j.type;
 
-    /* THE ONE PLACE A NAME MAY BE ADDED, AND ONLY UNDER GUARD.
-       Only where the source named nobody, only where the name appears literally
-       in the text we sent, and it is labelled as read off the prose rather than
-       filed by a register, because that is what it is. */
-    if (
-      j.company &&
-      next.companyBasis === "none" &&
-      nameIsInText(j.company, `${item.title} ${item.body}`)
-    ) {
-      next.company = j.company;
+    /**
+     * THE ONE PLACE A NAME MAY BE CORRECTED, AND ONLY UNDER GUARD.
+     *
+     * Three conditions, all required. The name must appear literally in the
+     * text we sent, checked character for character, so the model cannot
+     * introduce a company that is not in the article. The existing name must
+     * not have been filed by a register, because a regulator's own field beats
+     * anything read from prose. And the result is labelled as read rather than
+     * filed, because that is what it is.
+     *
+     * This used to apply only where we had no name at all, which left the worst
+     * cases untouched: an item whose company column read "Keeping" or "Rising
+     * Rents" already had a name, so the model's correct answer was discarded. A
+     * bad name is not better than no name, and it was blocking the fix.
+     */
+    const readable =
+      j.company && nameIsInText(j.company, `${item.title} ${item.body}`);
+    const ourNameIsAGuess =
+      next.companyBasis === "none" || next.companyBasis === "headline";
+
+    if (readable && ourNameIsAGuess && j.company !== next.company) {
+      next.company = j.company!;
       next.companyBasis = "headline";
+      next.companyNote =
+        "Read from the article body by the reading test, replacing a name taken off the headline.";
     }
 
     survivors.push(next);

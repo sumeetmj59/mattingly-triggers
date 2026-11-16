@@ -86,6 +86,8 @@ export interface Signal {
    * guess built on a guess and somebody is going to quote it on a call.
    */
   companyBasis?: CompanyBasis;
+  /** Where this particular name came from, when it was corrected after the fact. */
+  companyNote?: string;
   /** Which side of a deal this company is on, where the source said. */
   dealRole?: "target" | "acquirer";
   /**

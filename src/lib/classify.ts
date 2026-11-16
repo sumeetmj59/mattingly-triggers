@@ -51,6 +51,9 @@ export interface ClassifyInput {
   body: string;
   /** What the keyword tests concluded, so the model is correcting, not guessing. */
   keywordReason: string;
+  /** The name we currently hold, and where it came from, so the weakest can be read first. */
+  company?: string;
+  companyBasis?: string;
 }
 
 export interface Judgement {
@@ -91,7 +94,11 @@ export interface Judgement {
  */
 const SYSTEM = `You screen news and register items for an Australian advisory firm.
 
-The firm sells operational and systems improvement work to industrial businesses: manufacturing, waste and recycling, packaging, logistics and warehousing, and building supplies. Its clients are private mid sized companies in Victoria, New South Wales and Queensland.
+The firm sells operational and systems improvement work to industrial businesses: manufacturing, waste and recycling, packaging, logistics and warehousing, and building supplies. Its clients are privately owned mid sized companies, and its geography is the whole of Australia.
+
+Victoria is where the firm is based and where most of the work is, but Western Australia, South Australia, Tasmania, the Northern Territory and the ACT are all in scope. NEVER reject an Australian business for being in the wrong state. The signed off rule is Australia wide, Victoria first, and first is a matter of priority rather than of eligibility.
+
+What does disqualify a company is having no Australian operation at all. An acquisition between two Italian companies, or a merger of two Japanese shipping lines, is not ours however industrial it sounds.
 
 An item is worth keeping only if ALL of these are true:
 1. It describes a specific event that has already happened or has been formally lodged. Not a plan, not a rumour, not a forecast, not a denial, not general commentary about an industry.
@@ -123,12 +130,37 @@ const MODEL = "claude-haiku-4-5-20251001";
 /**
  * HOW MUCH THIS IS ALLOWED TO COST.
  *
- * Fifty items is more than a busy morning produces after the keyword tests, and
- * at roughly four hundred tokens each that is a fraction of a cent per scan. The
- * cap exists so that a source which one day returns ten thousand rows cannot
- * quietly turn a dollar a month into a bill somebody has to explain.
+ * The cap exists so a source which one day returns ten thousand rows cannot
+ * quietly turn a few dollars a month into a bill somebody has to explain.
+ *
+ * It was fifty, on the reasoning that fifty was more than a busy morning
+ * produces. The first live run sent exactly fifty, which is what hitting a
+ * ceiling looks like, and every item past the fiftieth went through unread.
+ * Those were the ones that most needed reading: the report still carried
+ * Forbes, NSW Terrigal Drive and Victoria Jackson & Bill Guthy Lead as company
+ * names, untouched, while the model was busy correctly throwing out Italian
+ * construction mergers.
+ *
+ * Two hundred covers any morning these six sources can produce. At roughly
+ * seven hundred tokens in and sixty out per item on Haiku, a full two hundred
+ * is about twenty cents, and a normal morning is well under that.
  */
-const MAX_ITEMS = 50;
+const MAX_ITEMS = 200;
+
+/**
+ * How badly an item needs reading. Higher goes first when the cap bites.
+ * A register filed the name, so those are safest. A one word name off a
+ * headline is the least safe thing in the product.
+ */
+function weakness(i: { company?: string; companyBasis?: string }): number {
+  let n = 0;
+  const name = (i.company ?? "").trim();
+  if (!name || /company not named/i.test(name)) n += 3;
+  if (i.companyBasis === "headline") n += 2;
+  if (i.companyBasis === "none") n += 3;
+  if (name.split(/\s+/).length === 1) n += 1;
+  return n;
+}
 /** Small batches, because one bad item should not cost a whole morning's read. */
 const BATCH = 10;
 /** Enough text to judge by. Past this it is boilerplate and footers. */
@@ -336,7 +368,17 @@ export async function classify(
     };
   }
 
-  const capped = items.slice(0, MAX_ITEMS);
+  /*
+   * WEAKEST FIRST, SO THE CAP CUTS THE RIGHT END.
+   *
+   * If the cap is ever reached again, the items that go unread should be the
+   * ones we are already most confident about, not the ones held together by a
+   * guess. An item whose company name came off a headline, or which has no
+   * usable name at all, is exactly what this test is for, so it goes to the
+   * front of the queue rather than wherever the scan happened to put it.
+   */
+  const ordered = [...items].sort((a, b) => weakness(b) - weakness(a));
+  const capped = ordered.slice(0, MAX_ITEMS);
   const batches: ClassifyInput[][] = [];
   for (let i = 0; i < capped.length; i += BATCH) {
     batches.push(capped.slice(i, i + BATCH));
