@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.1",
     "next": "^15.5.29",
     "pdf-lib": "^1.17.1",
     "react": "19.0.0",
